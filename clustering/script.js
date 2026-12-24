@@ -106,54 +106,61 @@ document.getElementById('clusterButton').addEventListener('click', async () => {
 
 // Алгоритм K-means
 async function kMeansClustering(k, maxIterations = 100) {
-    // Инициализация центроидов с улучшенным методом k-means++
-    let centroids = initializeCentroids(k);
-    let iterations = 0;
+    const centroids = initializeCentroids(k);
     let clusters = [];
-    
-    for (iterations = 0; iterations < maxIterations; iterations++) {
-        iterationInfoElement.textContent = `Итераций: ${iterations + 1}`;
-        
-        // Шаг 1: Назначение точек кластерам
-        clusters = Array.from({ length: k }, () => []);
-        
-        points.forEach(point => {
-            let minDist = Infinity;
-            let clusterIndex = 0;
-            
-            centroids.forEach((centroid, i) => {
-                const dist = distance(point, centroid);
-                if (dist < minDist) {
-                    minDist = dist;
-                    clusterIndex = i;
-                }
-            });
-            
-            clusters[clusterIndex].push(point);
-        });
-        
-        // Шаг 2: Пересчет центроидов
-        let changed = false;
-        centroids.forEach((centroid, i) => {
-            if (clusters[i].length === 0) return;
-            
-            const newX = clusters[i].reduce((sum, p) => sum + p.x, 0) / clusters[i].length;
-            const newY = clusters[i].reduce((sum, p) => sum + p.y, 0) / clusters[i].length;
-            
-            if (distance(centroid, { x: newX, y: newY }) > 1) {
-                changed = true;
-                centroids[i] = { x: newX, y: newY };
-            }
-        });
-        
-        // Визуализация промежуточного результата
+
+    for (let iteration = 0; iteration < maxIterations; iteration++) {
+        iterationInfoElement.textContent = `Итераций: ${iteration + 1}`;
+
+        clusters = assignPointsToNearestCentroids(points, centroids);
+        const changed = updateCentroidsIfMoved(clusters, centroids);
+
         drawClusters(clusters, centroids);
         await delay(100);
-        
+
         if (!changed) break;
     }
-    
+
     return clusters;
+}
+
+function assignPointsToNearestCentroids(points, centroids) {
+    const clusters = Array.from({ length: centroids.length }, () => []);
+
+    points.forEach(point => {
+        let minDist = Infinity;
+        let clusterIndex = 0;
+
+        centroids.forEach((centroid, i) => {
+            const dist = distance(point, centroid);
+            if (dist < minDist) {
+                minDist = dist;
+                clusterIndex = i;
+            }
+        });
+
+        clusters[clusterIndex].push(point);
+    });
+
+    return clusters;
+}
+
+function updateCentroidsIfMoved(clusters, centroids) {
+    let changed = false;
+    centroids.forEach((centroid, i) => {
+        if (clusters[i].length === 0) return;
+
+        const newX = clusters[i].reduce((sum, p) => sum + p.x, 0) / clusters[i].length;
+        const newY = clusters[i].reduce((sum, p) => sum + p.y, 0) / clusters[i].length;
+        const newCentroid = { x: newX, y: newY };
+
+        if (distance(centroid, newCentroid) > 1) {
+            changed = true;
+            centroids[i] = newCentroid;
+        }
+    });
+
+    return changed;
 }
 
 // Алгоритм DBSCAN
