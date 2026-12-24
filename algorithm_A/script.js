@@ -164,17 +164,14 @@ function handleDoubleClick(cell) {
 
     if (!startCell) {
         startCell = cell;
-        if (cell.classList.contains("wall")) {
-            cell.classList.remove("wall");
-        }
-        cell.style.backgroundColor = "lightgreen";
     } else if (!endCell && cell !== startCell) {
         endCell = cell;
-        if (cell.classList.contains("wall")) {
-            cell.classList.remove("wall");
-        }
-        cell.style.backgroundColor = "lightgreen";
+    } else {
+        return;
     }
+
+    cell.classList.remove("wall");
+    cell.style.backgroundColor = "lightgreen";
 }
 
 function resetPath() {
