@@ -285,24 +285,23 @@ async function findPath(startNode, goalNode, grid, size) {
         }
     
 
-        for (let adj of getAdjacentNodes(node, grid, size, nodes)) {
-            let alreadyExplored = explored.some(e => e.x === adj.x && e.y === adj.y);
-            let alreadyReachable = reachable.some(r => r.x === adj.x && r.y === adj.y);
+        for (const adj of getAdjacentNodes(node, grid, size, nodes)) {
+            const alreadyExplored = explored.some(e => e.x === adj.x && e.y === adj.y);
+            if (alreadyExplored) continue;
 
-            if (!alreadyExplored) {
-                let newCost = node.cost + 1;
-                if (newCost < adj.cost) {
-                    adj.cost = newCost;
-                    adj.previous = node;
+            const newCost = node.cost + 1;
+            if (newCost >= adj.cost) continue;
 
-                    if (!alreadyReachable) {
-                        if (!(adj.x === goal.x && adj.y === goal.y)) {
-                            grid[adj.x][adj.y].style.backgroundColor = "lightblue";
-                        }
-                        reachable.push(adj); 
-                    }
-                }
+            adj.cost = newCost;
+            adj.previous = node;
+
+            const alreadyReachable = reachable.some(r => r.x === adj.x && r.y === adj.y);
+            if (alreadyReachable) continue;
+
+            if (adj !== goal) {
+                grid[adj.x][adj.y].style.backgroundColor = "lightblue";
             }
+            reachable.push(adj);
         }
     }
 
