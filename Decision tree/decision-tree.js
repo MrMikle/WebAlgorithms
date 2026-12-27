@@ -1,3 +1,17 @@
+class LeafNode {
+    constructor(value, count) {
+        this.value = value;
+        this.count = count;
+    }
+}
+
+class BranchNode {
+    constructor(feature, children) {
+        this.feature = feature;
+        this.children = children;
+    }
+}
+
 // Класс для реализации дерева решений
 class DecisionTree {
     constructor() {
@@ -9,11 +23,7 @@ class DecisionTree {
         // Базовые случаи для остановки рекурсии
         const uniqueTargets = [...new Set(data.map(row => row[target]))];
         if (uniqueTargets.length === 1) {
-            return {
-                type: 'leaf',
-                value: uniqueTargets[0],
-                count: data.length
-            };
+            return new LeafNode(uniqueTargets[0], data.length);
         }
         
         if (features.length === 0) {
@@ -22,11 +32,7 @@ class DecisionTree {
                 counts[row[target]] = (counts[row[target]] || 0) + 1;
             });
             const majority = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
-            return {
-                type: 'leaf',
-                value: majority,
-                count: data.length
-            };
+            return new LeafNode(majority, data.length);
         }
         
         const bestFeature = this.findBestFeature(data, features, target);
@@ -39,11 +45,7 @@ class DecisionTree {
             children[value] = this.buildTree(subset, remainingFeatures, target);
         });
         
-        return {
-            type: 'node',
-            feature: bestFeature,
-            children: children
-        };
+        return new BranchNode(bestFeature, children);
     }
     
     findBestFeature(data, features, target) {
@@ -86,7 +88,7 @@ class DecisionTree {
     }
     
     predictWithPath(sample, tree, path = []) {
-        if (tree.type === 'leaf') {
+        if (tree instanceof LeafNode) {
             return {
                 prediction: tree.value,
                 path: [...path, `Результат: ${tree.value} (${tree.count} примеров)`]
@@ -111,7 +113,7 @@ class DecisionTree {
     }
     
     collectLeafCounts(node, counts) {
-        if (node.type === 'leaf') {
+        if (node instanceof LeafNode) {
             counts[node.value] = (counts[node.value] || 0) + node.count;
         } else {
             Object.values(node.children).forEach(child => {
@@ -121,7 +123,7 @@ class DecisionTree {
     }
     
     visualizeTree(tree, level = 0) {
-        if (tree.type === 'leaf') {
+        if (tree instanceof LeafNode) {
             return `<div class="tree-leaf" style="margin-left: ${level * 20}px">
                 <strong>Результат:</strong> ${tree.value} (примеров: ${tree.count})
             </div>`;
