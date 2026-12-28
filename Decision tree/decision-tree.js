@@ -1,14 +1,86 @@
-class LeafNode {
-    constructor(value, count) {
-        this.value = value;
-        this.count = count;
+class TreeNode {
+    predictWithPath() {
+        throw new Error('Subclasses must implement predictWithPath');
+    }
+
+    collectLeafCounts() {
+        throw new Error('Subclasses must implement collectLeafCounts');
+    }
+
+    visualizeTree() {
+        throw new Error('Subclasses must implement visualizeTree');
     }
 }
 
-class BranchNode {
+class LeafNode extends TreeNode {
+    constructor(value, count) {
+        super();
+        this.value = value;
+        this.count = count;
+    }
+
+    predictWithPath(sample, path = []) {
+        return {
+            prediction: this.value,
+            path: [...path, `Результат: ${this.value} (${this.count} примеров)`]
+        };
+    }
+
+    collectLeafCounts(counts) {
+        counts[this.value] = (counts[this.value] || 0) + this.count;
+    }
+
+    visualizeTree(level = 0) {
+        return `<div class="tree-leaf" style="margin-left: ${level * 20}px">
+                <strong>Результат:</strong> ${this.value} (примеров: ${this.count})
+            </div>`;
+    }
+}
+
+class BranchNode extends TreeNode {
     constructor(feature, children) {
+        super();
         this.feature = feature;
         this.children = children;
+    }
+
+    predictWithPath(sample, path = []) {
+        const featureValue = sample[this.feature];
+        const child = this.children[featureValue];
+
+        if (!child) {
+            const counts = {};
+            this.collectLeafCounts(counts);
+            const majority = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+            return {
+                prediction: majority,
+                path: [...path, `Неизвестное значение "${this.feature} = ${featureValue}", возвращаем наиболее частый результат: ${majority}`]
+            };
+        }
+
+        path.push(`Признак: ${this.feature} = ${featureValue}`);
+        return child.predictWithPath(sample, path);
+    }
+
+    collectLeafCounts(counts) {
+        Object.values(this.children).forEach(child => {
+            child.collectLeafCounts(counts);
+        });
+    }
+
+    visualizeTree(level = 0) {
+        let html = `<div class="tree-node" style="margin-left: ${level * 20}px">
+            <strong>${this.feature}</strong>`;
+
+        Object.entries(this.children).forEach(([value, child]) => {
+            html += `<div style="margin-left: 20px">
+                <strong>→ ${value}:</strong>
+                ${child.visualizeTree(level + 1)}
+            </div>`;
+        });
+
+        html += `</div>`;
+        return html;
     }
 }
 
@@ -85,62 +157,6 @@ class DecisionTree {
         });
         
         return totalGini;
-    }
-    
-    predictWithPath(sample, tree, path = []) {
-        if (tree instanceof LeafNode) {
-            return {
-                prediction: tree.value,
-                path: [...path, `Результат: ${tree.value} (${tree.count} примеров)`]
-            };
-        }
-        
-        const featureValue = sample[tree.feature];
-        const child = tree.children[featureValue];
-        
-        if (!child) {
-            const counts = {};
-            this.collectLeafCounts(tree, counts);
-            const majority = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
-            return {
-                prediction: majority,
-                path: [...path, `Неизвестное значение "${tree.feature} = ${featureValue}", возвращаем наиболее частый результат: ${majority}`]
-            };
-        }
-        
-        path.push(`Признак: ${tree.feature} = ${featureValue}`);
-        return this.predictWithPath(sample, child, path);
-    }
-    
-    collectLeafCounts(node, counts) {
-        if (node instanceof LeafNode) {
-            counts[node.value] = (counts[node.value] || 0) + node.count;
-        } else {
-            Object.values(node.children).forEach(child => {
-                this.collectLeafCounts(child, counts);
-            });
-        }
-    }
-    
-    visualizeTree(tree, level = 0) {
-        if (tree instanceof LeafNode) {
-            return `<div class="tree-leaf" style="margin-left: ${level * 20}px">
-                <strong>Результат:</strong> ${tree.value} (примеров: ${tree.count})
-            </div>`;
-        }
-        
-        let html = `<div class="tree-node" style="margin-left: ${level * 20}px">
-            <strong>${tree.feature}</strong>`;
-        
-        Object.entries(tree.children).forEach(([value, child]) => {
-            html += `<div style="margin-left: 20px">
-                <strong>→ ${value}:</strong>
-                ${this.visualizeTree(child, level + 1)}
-            </div>`;
-        });
-        
-        html += `</div>`;
-        return html;
     }
 }
 

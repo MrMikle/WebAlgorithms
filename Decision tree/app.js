@@ -20,7 +20,7 @@ document.getElementById('buildTree').addEventListener('click', () => {
         currentTree = decisionTree.buildTree(data, features, target);
         
         document.getElementById('treeVisualization').innerHTML = 
-            decisionTree.visualizeTree(currentTree);
+            currentTree.visualizeTree();
         
         document.getElementById('predictionResults').innerHTML = 
             'Дерево построено. Теперь вы можете ввести данные для прогнозирования.';
@@ -51,7 +51,7 @@ document.getElementById('predict').addEventListener('click', () => {
         let resultsHtml = '';
         
         data.forEach((row, index) => {
-            const { prediction, path } = decisionTree.predictWithPath(row, currentTree);
+            const { prediction, path } = currentTree.predictWithPath(row);
             
             resultsHtml += `<div style="margin-bottom: 20px;">
                 <h3>Прогноз для примера ${index + 1}: <strong>${prediction}</strong></h3>
